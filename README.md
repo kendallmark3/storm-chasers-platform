@@ -1,0 +1,82 @@
+# Storm Chasers — Multi-Agent Enterprise AI Platform
+
+Give it a GitHub repository URL and an analysis request. A LangGraph Supervisor coordinates Research, Execution and
+Analysis agents (LangChain tools, Amazon Bedrock models), a validator checks every finding against the repository at
+a pinned commit, and you get back `report.md`, `findings.json` and `evidence.json`.
+
+Built with Intent-Driven Engineering from [`intent-drive-starter`](https://github.com/kendallmark3/intent-drive-starter).
+Project intent: [`intent/project-intent.md`](intent/project-intent.md) (INTENT-001). Current slice:
+[`intent/current-feature.md`](intent/current-feature.md) (FEAT-001). Architecture: [`context/architecture.md`](context/architecture.md).
+Security: [`context/security.md`](context/security.md).
+
+```
+URL → AI Gateway (API GW + IAM + usage plan) → worker Lambda
+    → LangGraph: supervisor → research (GitHub tools) → execution (deterministic checks)
+                 → analysis (retriever + Bedrock) → validate (↺ once if evidence weak) → report
+    → S3: report.md · findings.json · evidence.json · summary.md
+```
+
+## Every finding says how far to trust it
+
+| Status | Meaning |
+|---|---|
+| `deterministically_verified` | Produced by a deterministic check (tree listing, Dockerfile parse, masked secret pattern). |
+| `evidence_supported` | AI assessment whose quoted evidence was found in the cited file at the analysed commit. The judgement is still the model's. |
+| `unverified` | Missing, wrong or fabricated evidence. Needs human review. |
+
+## Prerequisites
+
+- Python 3.12, Terraform ≥ 1.6, AWS CLI, `zip`. No Docker.
+- An AWS dev profile that can deploy (Lambda, API Gateway, S3, IAM, Secrets Manager) and call Bedrock.
+- Bedrock model access for the default model (`claude-sonnet` in `config/models.yaml`) in your region.
+
+## Commands
+
+```bash
+make install                         # dev dependencies
+make test                            # offline suite (no AWS/GitHub)
+
+# 1. Prove model access, then run once locally against real GitHub + Bedrock
+make discover-models PROFILE=dev     # writes config/available-models.json (1-token probe per model)
+make run-local PROFILE=dev REPO=https://github.com/pallets/itsdangerous DEPTH=quick
+
+# 2. Deploy, smoke test, assess, view, destroy
+make deploy  PROFILE=dev             # builds build/lambda.zip, terraform apply
+make smoke   PROFILE=dev             # GET /health, signed
+make assess  PROFILE=dev REPO=https://github.com/<owner>/<public-repo>   # waits, downloads to runs/<id>/
+make results PROFILE=dev ID=<execution_id>
+make logs    PROFILE=dev
+make destroy PROFILE=dev             # removes everything, bucket contents included
+```
+
+Your IAM user/role needs the `invoke_policy_arn` policy (Terraform output) to call the API.
+Options: `infra/terraform/variables.tf` (allowed owners, token budget, rate limits, concurrency, budget alert).
+
+## Private repositories (e.g. mapstory)
+
+`kendallmark3/mapstory` is currently private, so the deployed platform cannot read it anonymously.
+
+1. Create a GitHub App with **Repository permissions → Contents: Read-only, Metadata: Read-only**. No webhooks.
+2. Install it on the repositories to analyse.
+3. `terraform apply -var enable_github_app=true`, then
+   `aws secretsmanager put-secret-value --secret-id <github_app_secret_arn> --secret-string '{"app_id":"…","private_key":"-----BEGIN…"}'`
+   (use `file://` so the key is not in shell history).
+
+## Configuration without code changes
+
+- `config/agents/*.md` — each agent's responsibility, inputs, output schema, tool permissions, constraints, success
+  criteria, error handling and prompt templates. Execution checks are enabled/disabled in `execution.md`.
+- `config/models.yaml` — Bedrock models, prices for cost estimates, per-task routing. Enable a second model after
+  `make discover-models` shows it `invocable`; pick per request with `"model": "<key>"`.
+- `config/workflow.yaml` — file/byte/token limits, retries, deadline, depth presets.
+
+## API
+
+`POST /assessments` `{"repo_url": "...", "request": "...", "ref": null, "depth": "standard", "categories": null, "model": null}` → `202 {"execution_id"}`
+`GET /assessments/{execution_id}` → status; when finished, 15-minute download links and the summary.
+`GET /health`.
+
+## Intent-Driven Engineering files
+
+`intent/`, `context/`, `agents/`, `skills/`, `hooks/`, `templates/` come from the starter. `hooks/pre-implement.sh`
+gates work on an intent with Outcome and Success / Evidence, and runs in CI.

@@ -1,0 +1,63 @@
+# Bedrock model catalogue and task routing.
+#
+# Agents never name a model. They ask the router for a *task* (plan, select_files, research, analysis);
+# the router picks the first available candidate that meets the task's requirements.
+#
+# Availability is NOT assumed. A model is used only if `enabled: true` here AND (when a discovery file
+# exists) it appears in config/available-models.json, written by `make discover-models`.
+# Model IDs are cross-region inference profile IDs for us-* regions; run `make discover-models` to
+# confirm what your account and region actually expose, then edit.
+#
+# Prices are USD per million tokens, on-demand list prices used only for *estimated* cost.
+# Verify against https://aws.amazon.com/bedrock/pricing/ before relying on them.
+
+default: claude-sonnet
+
+models:
+  claude-sonnet:
+    model_id: us.anthropic.claude-sonnet-4-5-20250929-v1:0
+    family: anthropic
+    capabilities: [structured_output, tool_use, long_context]
+    context_tokens: 200000
+    max_output_tokens: 8000
+    price_per_mtok: {input: 3.00, output: 15.00}
+    latency_rank: 2
+    enabled: true
+
+  claude-haiku:
+    model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0
+    family: anthropic
+    capabilities: [structured_output, tool_use, long_context]
+    context_tokens: 200000
+    max_output_tokens: 8000
+    price_per_mtok: {input: 1.00, output: 5.00}
+    latency_rank: 1
+    enabled: false   # enable after discovery confirms access
+
+  nova-pro:
+    model_id: us.amazon.nova-pro-v1:0
+    family: amazon
+    capabilities: [structured_output, tool_use, long_context]
+    context_tokens: 300000
+    max_output_tokens: 5000
+    price_per_mtok: {input: 0.80, output: 3.20}
+    latency_rank: 1
+    enabled: false
+
+  llama-70b:
+    model_id: us.meta.llama3-3-70b-instruct-v1:0
+    family: meta
+    capabilities: [structured_output, tool_use]
+    context_tokens: 128000
+    max_output_tokens: 4096
+    price_per_mtok: {input: 0.72, output: 0.72}
+    latency_rank: 1
+    enabled: false
+
+# Per-task routing. `strategy`: ordered (use `prefer` order) | cheapest | fastest.
+# The default model is always appended as the last-resort candidate.
+routing:
+  plan:         {prefer: [claude-haiku, claude-sonnet], requires: [structured_output], strategy: ordered}
+  select_files: {prefer: [claude-haiku, claude-sonnet], requires: [structured_output], strategy: ordered}
+  research:     {prefer: [claude-sonnet, nova-pro],     requires: [structured_output, long_context], strategy: ordered}
+  analysis:     {prefer: [claude-sonnet, nova-pro],     requires: [structured_output, long_context], strategy: ordered}

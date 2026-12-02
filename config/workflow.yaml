@@ -1,0 +1,19 @@
+# Workflow limits (cost and resource controls). Each can be overridden by env, e.g. STORM_MAX_TOTAL_TOKENS=100000.
+limits:
+  max_files: 40              # files fetched per execution
+  max_file_bytes: 60000      # per file, larger files are truncated
+  max_total_bytes: 600000    # all fetched content
+  max_tree_entries: 5000
+  max_total_tokens: 200000   # model input+output tokens per execution; calls stop when exceeded
+  max_findings: 25
+  analysis_retries: 1        # bounded re-analysis when evidence validation is weak
+  execution_deadline_s: 780  # leaves headroom under the 900s Lambda limit
+  model_timeout_s: 120
+  model_max_attempts: 2
+  http_timeout_s: 20
+  min_evidence_ratio: 0.5
+
+# Depth presets adjust fetch limits.
+depth:
+  quick:    {max_files: 15, max_total_bytes: 200000}
+  standard: {}
