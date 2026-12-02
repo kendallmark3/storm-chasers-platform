@@ -18,7 +18,7 @@ endif
 API     = $$($(TF) output -raw api_url)
 API_KEY = $$($(TF) output -raw api_key)
 
-.PHONY: help install test test-live run-local discover-models build deploy smoke assess results logs destroy
+.PHONY: help install test test-live run-local discover-models build deploy smoke assess results logs destroy up down inventory
 
 help:            ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -64,3 +64,15 @@ logs:            ## Tail worker logs (structured JSON)
 
 destroy: build   ## Remove all deployed resources (bucket contents included)
 	$(TF) destroy $(TF_PROFILE) -var region=$(REGION)
+
+up: deploy       ## Start the platform on AWS (same as deploy)
+
+down: destroy    ## Shut the platform down on AWS (same as destroy), then list anything left
+	@$(MAKE) --no-print-directory inventory
+
+inventory:       ## List AWS resources still tagged Project=storm-chasers-platform (empty = fully shut down)
+	@aws resourcegroupstaggingapi get-resources --region $(REGION) \
+	  --tag-filters Key=Project,Values=storm-chasers-platform \
+	  --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | sed '/^$$/d' > /tmp/storm-inventory.txt; \
+	if [ -s /tmp/storm-inventory.txt ]; then echo "Still running:"; cat /tmp/storm-inventory.txt; \
+	else echo "Nothing tagged Project=storm-chasers-platform in $(REGION). Shut down."; fi
