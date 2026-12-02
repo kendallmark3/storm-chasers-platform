@@ -52,6 +52,18 @@ make logs    PROFILE=dev
 make destroy PROFILE=dev             # removes everything, bucket contents included
 ```
 
+### Start and stop whenever you want
+
+```bash
+make up   PROFILE=dev     # deploy everything (~2-3 min)
+make down PROFILE=dev     # destroy everything, then list anything still tagged for this project
+make inventory PROFILE=dev  # tag listing can lag a few minutes after down
+```
+Nothing costs money while it sits idle, but `down` leaves zero resources. It deletes the artifact bucket and
+the GitHub App secret too (the secret has no recovery window, so `up` can recreate it straight away; re-run the
+`put-secret-value` step after). Terraform state lives in `infra/terraform/terraform.tfstate` on your machine
+(git-ignored): keep that folder, or `down` cannot find what `up` created.
+
 Your IAM user/role needs the `invoke_policy_arn` policy (Terraform output) to call the API.
 Options: `infra/terraform/variables.tf` (allowed owners, token budget, rate limits, concurrency, budget alert).
 
