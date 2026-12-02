@@ -1,4 +1,5 @@
-"""LangGraph orchestration: Supervisor coordinates Research, Execution and Analysis; Validation gates the result."""
+"""LangGraph orchestration per the reference architecture (docs/images/reference-architecture.png):
+Supervisor -> Research (search & fetch) -> Analysis (reason & plan) -> Execution (act) -> Validation -> Execution (deliver)."""
 from __future__ import annotations
 
 import time
@@ -9,7 +10,6 @@ from app.agents.analysis import make_analysis
 from app.agents.execution import make_execution
 from app.agents.research import make_research
 from app.agents.supervisor import WORKERS, make_supervisor
-from app.report import render
 from app.runtime import GraphState, Runtime, now_iso, step
 from app.validation import validate
 
@@ -28,26 +28,18 @@ def make_validate(rt: Runtime):
     return validator
 
 
-def make_report(rt: Runtime):
-    def reporter(state: GraphState) -> dict:
-        t0, started = time.monotonic(), now_iso()
-        rec = step("report", "reporter", t0, started)
-        artifacts = render({**state, "steps": state.get("steps", []) + [rec]}, rt)
-        return {"artifacts": artifacts, "steps": [rec]}
-    return reporter
-
-
 def build_graph(rt: Runtime):
     g = StateGraph(GraphState)
     g.add_node("supervisor", make_supervisor(rt))
     g.add_node("research", make_research(rt))
-    g.add_node("execution", make_execution(rt))
+    act, deliver = make_execution(rt)
     g.add_node("analysis", make_analysis(rt))
+    g.add_node("execution", act)
     g.add_node("validate", make_validate(rt))
-    g.add_node("report", make_report(rt))
+    g.add_node("deliver", deliver)
     g.add_edge(START, "supervisor")
     g.add_conditional_edges("supervisor", lambda s: s["next"], {w: w for w in WORKERS})
-    for worker in ("research", "execution", "analysis", "validate"):
+    for worker in ("research", "analysis", "execution", "validate"):
         g.add_edge(worker, "supervisor")
-    g.add_edge("report", END)
+    g.add_edge("deliver", END)
     return g.compile()

@@ -74,3 +74,23 @@ None until Mark observes a live run.
 ## Evidence
 Next human step: `make discover-models PROFILE=<dev>` → `make run-local` on a public repo → `make deploy smoke assess destroy`.
 Record the resulting `evidence.json` (real token usage) in `docs/validation/`.
+
+---
+
+# Intent Delta — align with the reference diagram (2026-12-02)
+
+## Observation
+Mark supplied the reference diagram (`docs/images/reference-architecture.png`). Built order was Research → Execution → Analysis; the diagram's is Research (Search & Fetch) → Analysis (Reason & Plan) → Execution (Act & Deliver).
+
+## Keep
+All seven components, contracts, verification statuses, bounded re-analysis, gateway/worker split.
+
+## Change
+- Analysis plans which approved deterministic checks to run (`checks_to_run`); Execution acts on that plan plus an `always_run` security baseline, refuses anything unapproved, and delivers the artifacts after validation.
+- If analysis fails, Execution runs every approved check.
+
+## New Boundary
+Model routing stays in-process; the gateway only validates the requested model. Recorded in `context/architecture.md`.
+
+## Evidence
+Offline suite passes; workflow test asserts the route `research → analysis → execution → validate → deliver`, that an unapproved requested check is refused, and that the baseline always runs.

@@ -7,7 +7,7 @@ api.github.com, Bedrock, container registries and the Terraform binary were not 
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 1 | Offline suite | **Pass**: 42 passed, 1 skipped (live) on Python 3.12.13 with pinned `requirements.txt` | `docs/validation/FEAT-001-pytest.txt`; `.venv/bin/python -m pytest` exit 0 |
+| 1 | Offline suite | **Pass**: 44 passed, 1 skipped (live) after the diagram alignment; on Python 3.12.13 with pinned `requirements.txt` | `docs/validation/FEAT-001-pytest.txt`; `.venv/bin/python -m pytest` exit 0 |
 | 2 | Graph over real mapstory content | **Pass**: real files at real commit `92928328e258135d3d3c9f6f1440396ffd700f99`, served by the recorded GitHub transport. Status SUCCEEDED, 16 files / 58,632 bytes read, 20 GitHub requests, 6 agents/roles in evidence, all 3 verification statuses present | `tests/test_workflow.py::test_workflow_on_real_mapstory_content` (needs a local clone; set `MAPSTORY_CLONE`) |
 | 3a | Lambda bundle | **Pass**: `scripts/build_lambda.sh` built a 51 MB zip (146 MB unzipped, 5,953 files). Unzipped on Python 3.12: `/health` → 200 and `POST /assessments` → 202 through the real handler | command output in session |
 | 3b | `terraform validate` | **Pass** in GitHub Actions (hashicorp/aws v6.74.0): "Success! The configuration is valid." CI also ran the suite: 41 passed, 2 skipped (live + local-clone mapstory test) | [CI run 46956865928](https://github.com/kendallmark3/storm-chasers-platform/actions/runs/46956865928) |

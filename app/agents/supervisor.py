@@ -8,7 +8,7 @@ from app.contracts import ALL_CATEGORIES, WorkflowPlan
 from app.logging_setup import log
 from app.runtime import GraphState, Runtime, now_iso, step
 
-WORKERS = ("research", "execution", "analysis", "validate", "report")
+WORKERS = ("research", "analysis", "execution", "validate", "deliver")
 
 
 def make_supervisor(rt: Runtime):
@@ -58,25 +58,27 @@ def make_supervisor(rt: Runtime):
 
 
 def decide(state: GraphState, rt: Runtime) -> tuple[str, str]:
-    """Conditional routing. Pure function of state, so it is testable and logged."""
+    """Conditional routing, following the reference architecture:
+    Research (search & fetch) -> Analysis (reason & plan) -> Execution (act) -> Validation -> Execution (deliver).
+    Pure function of state, so it is testable; every decision is logged to evidence.json."""
     lim = rt.settings.limits
     if state.get("fatal"):
-        return "report", "fatal error recorded"
+        return "deliver", "fatal error recorded"
     p = state.get("plan")
     if p is not None and not p.in_scope:
-        return "report", "request is not a repository assessment"
+        return "deliver", "request is not a repository assessment"
     if rt.past_deadline():
-        return "report", "execution deadline reached"
+        return "deliver", "execution deadline reached"
     if not state.get("research_done"):
         return "research", "repository not yet researched"
+    attempts = state.get("analysis_attempts", 0)
+    if state.get("analysis") is None and attempts <= lim.analysis_retries:
+        return "analysis", "analysis and execution plan pending"
     if not state.get("checks_done"):
-        return "execution", "deterministic checks not yet run"
-    if state.get("analysis") is None and state.get("analysis_attempts", 0) <= lim.analysis_retries:
-        return "analysis", "analysis pending"
+        return "execution", "execution plan ready; run approved checks"
     if state.get("validation") is None:
         return "validate", "results not yet validated"
     v = state["validation"]
-    attempts = state.get("analysis_attempts", 0)
     if v.ai_total and v.evidence_ratio < lim.min_evidence_ratio and attempts <= lim.analysis_retries:
         return "analysis", f"evidence ratio {v.evidence_ratio} below {lim.min_evidence_ratio}; bounded re-analysis"
-    return "report", "work complete"
+    return "deliver", "work complete"

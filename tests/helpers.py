@@ -82,7 +82,11 @@ def default_responder(name: str, messages: list) -> dict:
                          "description": "Quote does not exist.", "file_path": findings[0]["file_path"] if findings else "x",
                          "line_start": 1, "line_end": 1, "evidence_quote": "this text is not in the repository at all",
                          "recommendation": "n/a"})
-        return {"findings": findings, "maintainability_assessment": "Moderate.",
+        return {"findings": findings,
+                "checks_to_run": ["missing_ci", "missing_license", "dockerfile_root_user", "missing_tests",
+                                  "lockfile_missing", "run_shell_command"],
+                "plan_rationale": "confirm structural facts deterministically",
+                "maintainability_assessment": "Moderate.",
                 "production_readiness": "Not production ready.", "recommended_improvements": ["Add CI"],
                 "limitations": ["Static reading only."]}
     raise AssertionError(f"unexpected schema {name}")
