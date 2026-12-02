@@ -1,10 +1,11 @@
 # Storm Chasers — Multi-Agent Enterprise AI Platform
 
+![Multi-Agent Enterprise AI Platform reference architecture](docs/images/reference-architecture.png)
+
 Give it a GitHub repository URL and an analysis request. A LangGraph Supervisor coordinates Research, Execution and
 Analysis agents (LangChain tools, Amazon Bedrock models), a validator checks every finding against the repository at
 a pinned commit, and you get back `report.md`, `findings.json` and `evidence.json`.
 
-Reference architecture: [`docs/images/reference-architecture.png`](docs/images/reference-architecture.png).
 Built with Intent-Driven Engineering from [`intent-drive-starter`](https://github.com/kendallmark3/intent-drive-starter).
 Project intent: [`intent/project-intent.md`](intent/project-intent.md) (INTENT-001). Current slice:
 [`intent/current-feature.md`](intent/current-feature.md) (FEAT-001). Architecture: [`context/architecture.md`](context/architecture.md).
