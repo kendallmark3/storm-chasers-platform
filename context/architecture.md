@@ -1,7 +1,8 @@
 # Architecture
 
-INTENT-001's seven components, mapped to what is built. The reference diagram was not in the repository when
-FEAT-001 was built; the mapping follows INTENT-001 §2 text.
+INTENT-001's seven components, mapped to what is built. Reference diagram (Likhith Venkata):
+
+![Multi-Agent Enterprise AI Platform reference architecture](../docs/images/reference-architecture.png)
 
 ```
 caller (SigV4 + x-api-key)
@@ -14,7 +15,7 @@ caller (SigV4 + x-api-key)
 worker Lambda (python3.12, 15 min max)
    │
 [2] LangGraph StateGraph ──────────────────────────────────────────────────────────┐
-   │   supervisor ⇄ research ⇄ execution ⇄ analysis ⇄ validate → report            │
+   │   supervisor ⇄ research ⇄ analysis ⇄ execution(act) ⇄ validate → execution(deliver)
    │   (supervisor = LLM intent planning + deterministic conditional routing)      │
    │                                                                                │
 [3] LangChain: StructuredTools (github_load_repository, github_read_file),          │
@@ -48,10 +49,22 @@ CloudWatch Logs (JSON, 14 days)   Secrets Manager (GitHub App, optional)
 | Agent | Model task | Tools | Produces |
 |---|---|---|---|
 | Supervisor | `plan` | none | `WorkflowPlan`; routing decisions |
-| Research | `select_files`, `research` | `github_load_repository`, `github_read_file` | `RepoSnapshot` (pinned SHA, tree, files), `ResearchSummary` |
-| Execution | none (deterministic) | approved checks only | deterministic `Finding`s |
-| Analysis | `analysis` | `repo_retriever` | `AnalysisResult` (draft findings with quotes) |
-| Validator | none | — | `ValidationReport` |
+| Research (Search & Fetch) | `select_files`, `research` | `github_load_repository`, `github_read_file` | `RepoSnapshot` (pinned SHA, tree, files), `ResearchSummary` |
+| Analysis (Reason & Plan) | `analysis` | `repo_retriever` | `AnalysisResult`: draft findings with quotes + `checks_to_run` plan |
+| Execution (Act & Deliver) | none (deterministic) | approved checks only | Act: deterministic `Finding`s for the planned checks + `always_run` baseline; refused requests recorded. Deliver: the four artifacts |
+| Validator (component 7) | none | — | `ValidationReport`; sends weak analysis back once |
+
+## Decisions against the diagram
+
+- **Agent order follows the diagram.** Research → Analysis → Execution. Analysis decides which approved checks to
+  run; Execution runs them (Act) and, after validation, writes the artifacts (Deliver). Validation sits between Act
+  and Deliver because a successful agent response is not a validated result (INTENT-001 §2, component 7).
+- **Model routing is split across the gateway and the worker.** The diagram draws Model Routing inside the AI
+  Gateway. Here the gateway validates a requested model against enabled models, and the router in the worker
+  selects per task. A standalone routing proxy (e.g. a LiteLLM service) would be always-on infrastructure, which
+  INTENT-001 §6 rules out for this experiment. Revisit if several applications must share one routing policy.
+- **Gateway observability** is CloudWatch Logs (structured JSON), API Gateway metrics and `evidence.json`. Access
+  logging and tracing are deferred.
 
 ## Why these AWS services (minimum sufficient)
 

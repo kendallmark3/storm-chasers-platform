@@ -26,9 +26,16 @@ def test_full_workflow_produces_validated_artifacts(settings, github, scripted_f
     assert set(art) == {"report.md", "findings.json", "evidence.json", "summary.md"}
     ev = json.loads(art["evidence.json"])
     assert ev["repository"]["commit_sha"] == github.sha
-    assert ev["agents_invoked"] == ["analysis", "execution", "reporter", "research", "supervisor", "validator"]
-    assert [r.split(":")[0] for r in ev["workflow_route"]][:4] == [
-        "supervisor -> research", "supervisor -> execution", "supervisor -> analysis", "supervisor -> validate"]
+    assert ev["agents_invoked"] == ["analysis", "execution", "research", "supervisor", "validator"]
+    # reference architecture order: Research -> Analysis (plan) -> Execution (act) -> Validate -> Execution (deliver)
+    assert [r.split(":")[0] for r in ev["workflow_route"]] == [
+        "supervisor -> research", "supervisor -> analysis", "supervisor -> execution", "supervisor -> validate",
+        "supervisor -> deliver"]
+    assert [s["step"] for s in ev["workflow_steps"]][-2:] == ["validate", "deliver"]
+    tools = {t["tool"]: t for t in ev["tools_executed"]}
+    assert tools["run_shell_command"]["ok"] is False and "refused" in tools["run_shell_command"]["detail"]
+    assert tools["secret_patterns"]["ok"] and tools["committed_env_files"]["ok"]  # always_run baseline
+    assert "large_files" not in tools and "dockerfile_latest_tag" not in tools  # not planned, not baseline
     assert {t["tool"] for t in ev["tools_executed"]} >= {"github_load_repository", "github_read_file",
                                                          "repo_retriever", "secret_patterns"}
     assert ev["model_usage"]["input_tokens"] > 0 and ev["model_usage"]["estimated_cost_usd"] > 0

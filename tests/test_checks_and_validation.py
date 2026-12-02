@@ -84,3 +84,37 @@ def test_agent_config_rejects_missing_sections():
     import pytest
     with pytest.raises(ValueError, match="missing sections"):
         parse_agent_markdown("---\nname: x\n---\n# X\n## Responsibility\nr\n")
+
+
+def test_execution_plan_respects_approval_and_baseline():
+    from app.agents.execution import approved_checks, plan_checks
+    cfg = load_agent("execution")
+    assert set(approved_checks(cfg)) == set(CHECKS)
+    to_run, refused, _ = plan_checks(cfg, ["missing_ci", "rm_rf_everything", "missing_ci"])
+    assert to_run == ["missing_ci", "secret_patterns", "committed_env_files"]
+    assert refused == ["rm_rf_everything"]
+    all_checks, refused, source = plan_checks(cfg, None)  # analysis failed -> everything approved
+    assert set(all_checks) == set(CHECKS) and not refused and "no plan" in source
+
+
+def test_supervisor_routes_in_reference_order(settings):
+    from types import SimpleNamespace
+    from app.agents.supervisor import decide
+    from app.contracts import WorkflowPlan
+    rt = SimpleNamespace(settings=settings, past_deadline=lambda: False)
+    plan = WorkflowPlan(categories=["security"], focus="x", in_scope=True, rationale="r")
+    state = {"plan": plan}
+    assert decide(state, rt)[0] == "research"
+    state["research_done"] = True
+    assert decide(state, rt)[0] == "analysis"
+    state.update(analysis=object(), analysis_attempts=1)
+    assert decide(state, rt)[0] == "execution"
+    state["checks_done"] = True
+    assert decide(state, rt)[0] == "validate"
+    state["validation"] = SimpleNamespace(ai_total=2, evidence_ratio=1.0)
+    assert decide(state, rt)[0] == "deliver"
+    state["validation"] = SimpleNamespace(ai_total=2, evidence_ratio=0.0)
+    assert decide(state, rt)[0] == "analysis"  # bounded retry
+    state["analysis_attempts"] = 2
+    assert decide(state, rt)[0] == "deliver"
+    assert decide({"fatal": True}, rt)[0] == "deliver"

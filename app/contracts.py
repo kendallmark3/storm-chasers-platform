@@ -136,7 +136,12 @@ class DraftFinding(BaseModel):
 
 
 class AnalysisResult(BaseModel):
+    """Analysis Agent output: reasoned findings plus the plan the Execution Agent acts on."""
     findings: list[DraftFinding]
+    checks_to_run: list[str] = Field(
+        default_factory=list,
+        description="Deterministic checks the Execution Agent should run, chosen only from the approved list.")
+    plan_rationale: str = Field(default="", description="Why these checks were chosen.")
     maintainability_assessment: str
     production_readiness: str
     recommended_improvements: list[str]
