@@ -94,3 +94,22 @@ Model routing stays in-process; the gateway only validates the requested model. 
 
 ## Evidence
 Offline suite passes; workflow test asserts the route `research → analysis → execution → validate → deliver`, that an unapproved requested check is refused, and that the baseline always runs.
+
+---
+
+# Intent Delta — private repos on a laptop (2026-12-02)
+
+## Observation
+Mark wants to run locally first and point the workflow at any GitHub repo, public or private, using a service-account style credential.
+
+## Keep
+GitHub App as the only credential for private repos; anonymous access for public repos; Secrets Manager when deployed.
+
+## Change
+Local runs accept `GITHUB_APP_ID` + `GITHUB_APP_PRIVATE_KEY_PATH` (a .pem outside the repo). Misconfiguration fails with a clear status error.
+
+## New Boundary
+Still no PATs or personal accounts. Repos in orgs Mark does not administer need an org owner to install the App.
+
+## Evidence
+`tests/test_local_github_app.py`: private repo analysed with `auth_mode: github_app`; key material and tokens absent from every artifact; half-configured or missing key fails clearly; no App → `repo_access_denied`.

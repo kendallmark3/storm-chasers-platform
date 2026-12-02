@@ -51,6 +51,10 @@ def cmd_run(args) -> int:
     settings = Settings.from_env()
     configure("WARNING" if not args.verbose else "INFO")
     eid, status, art = run_assessment(_request(args), CallerContext(principal="local-cli"), settings)
+    if not art:  # crashed before any artifact (e.g. configuration error): show the recorded status
+        status_file = settings.local_runs_dir / eid / "status.json"
+        print(status_file.read_text() if status_file.exists() else f"{eid}: {status.value}")
+        return 1
     print(art.get("summary.md", ""))
     print(f"\nArtifacts: {settings.local_runs_dir / eid}")
     return 0 if status.value in ("SUCCEEDED", "PARTIAL") else 1

@@ -34,11 +34,12 @@ def apply_depth(settings: Settings, depth: str) -> None:
 def build_runtime(settings: Settings, model_factory: Optional[Callable] = None,
                   github_transport: Optional[httpx.BaseTransport] = None, model_key: Optional[str] = None) -> Runtime:
     lim = settings.limits
+    from app.github.app_auth import make_token_provider, resolve_app_credentials
+
     token_provider = None
-    if settings.github_app_secret_arn:
-        from app.github.app_auth import load_app_credentials, make_token_provider
-        app_id, key = load_app_credentials(settings.github_app_secret_arn, settings.region)
-        token_provider = make_token_provider(app_id, key, settings.github_api, transport=github_transport)
+    creds = resolve_app_credentials(settings)
+    if creds:
+        token_provider = make_token_provider(creds[0], creds[1], settings.github_api, transport=github_transport)
     client = GitHubClient(settings.github_api, settings.github_raw, lim.http_timeout_s, transport=github_transport,
                           app_token_provider=token_provider)
     router = ModelRouter(factory=model_factory or bedrock_factory(settings.region, lim.model_timeout_s),

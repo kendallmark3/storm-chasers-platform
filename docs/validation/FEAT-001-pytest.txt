@@ -30,6 +30,9 @@ PASSED tests/test_github.py::test_private_without_app_is_denied
 PASSED tests/test_github.py::test_private_with_github_app_installation_token
 PASSED tests/test_github.py::test_private_app_not_installed
 PASSED tests/test_github.py::test_read_file_not_in_tree
+PASSED tests/test_local_github_app.py::test_private_repo_with_local_app_key
+PASSED tests/test_local_github_app.py::test_local_app_config_errors_fail_clearly
+PASSED tests/test_local_github_app.py::test_private_repo_without_any_app_is_denied
 PASSED tests/test_router.py::test_candidates_respect_enabled_and_requirements
 PASSED tests/test_router.py::test_discovery_filters_unavailable_models
 PASSED tests/test_router.py::test_structured_records_usage_and_cost
@@ -43,4 +46,4 @@ PASSED tests/test_workflow.py::test_inaccessible_repo_fails_cleanly
 PASSED tests/test_workflow.py::test_rerun_on_other_repo_needs_no_code_change
 PASSED tests/test_workflow.py::test_workflow_on_real_mapstory_content
 SKIPPED [1] tests/test_workflow.py:127: live test; run with -m live
-44 passed, 1 skipped in 0.84s
+47 passed, 1 skipped in 0.94s

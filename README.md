@@ -54,15 +54,34 @@ make destroy PROFILE=dev             # removes everything, bucket contents inclu
 Your IAM user/role needs the `invoke_policy_arn` policy (Terraform output) to call the API.
 Options: `infra/terraform/variables.tf` (allowed owners, token budget, rate limits, concurrency, budget alert).
 
-## Private repositories (e.g. mapstory)
+## Private repositories: the GitHub App is the service account
 
-`kendallmark3/mapstory` is currently private, so the deployed platform cannot read it anonymously.
+No personal access tokens and no personal accounts (INTENT-001). Private repos are read through a GitHub App that
+you install on the repos or orgs you want analysed. Each run gets a short-lived token scoped to one repository,
+read-only.
 
-1. Create a GitHub App with **Repository permissions → Contents: Read-only, Metadata: Read-only**. No webhooks.
-2. Install it on the repositories to analyse.
-3. `terraform apply -var enable_github_app=true`, then
-   `aws secretsmanager put-secret-value --secret-id <github_app_secret_arn> --secret-string '{"app_id":"…","private_key":"-----BEGIN…"}'`
-   (use `file://` so the key is not in shell history).
+**Create the App once** (GitHub → Settings → Developer settings → GitHub Apps → New GitHub App):
+- Name: anything, e.g. `storm-chasers-reader`. Homepage URL: the repo URL. Webhook: **untick Active**.
+- Repository permissions: **Contents: Read-only**, **Metadata: Read-only**. Nothing else.
+- Create it, note the **App ID**, then **Generate a private key** (downloads a `.pem`). Keep it outside the repo.
+- **Install App** → choose the account or org → *Only select repositories* (or all). For an org you don't
+  administer, an org owner has to approve the install.
+
+**On your Mac (no AWS needed for GitHub access):**
+```bash
+export GITHUB_APP_ID=123456
+export GITHUB_APP_PRIVATE_KEY_PATH=~/keys/storm-chasers-reader.pem
+make run-local PROFILE=<your-profile> REPO=https://github.com/kendallmark3/mapstory
+```
+Public repos keep working anonymously; the App is only used when a repo is not public. `evidence.json` records
+`auth_mode: github_app`. Keys, JWTs and tokens never appear in logs or artifacts (tested).
+
+**Deployed:** `terraform apply -var enable_github_app=true`, then store the same credentials in Secrets Manager:
+```bash
+python3 -c 'import json,os,sys;print(json.dumps({"app_id":os.environ["GITHUB_APP_ID"],"private_key":open(os.path.expanduser(os.environ["GITHUB_APP_PRIVATE_KEY_PATH"])).read()}))' > /tmp/gh-app.json
+aws secretsmanager put-secret-value --secret-id "$(terraform -chdir=infra/terraform output -raw github_app_secret_arn)" --secret-string file:///tmp/gh-app.json
+rm /tmp/gh-app.json
+```
 
 ## Configuration without code changes
 
