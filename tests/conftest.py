@@ -37,7 +37,8 @@ def github(sample_files):
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    for var in ("ARTIFACT_BUCKET", "GITHUB_APP_SECRET_ARN", "ALLOWED_REPO_OWNERS", "STORM_MODEL"):
+    for var in ("ARTIFACT_BUCKET", "GITHUB_APP_SECRET_ARN", "GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY_PATH",
+                "ALLOWED_REPO_OWNERS", "STORM_MODEL"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("STORM_RUNS_DIR", str(tmp_path / "runs"))
     from app.settings import Settings

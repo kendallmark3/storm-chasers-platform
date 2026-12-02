@@ -10,3 +10,8 @@ infra/terraform/terraform.tfvars
 infra/terraform/.terraform.lock.hcl
 config/available-models.json
 build/
+*.pem
+.env
+.env.*
+!.env.example
+!tests/fixtures/**

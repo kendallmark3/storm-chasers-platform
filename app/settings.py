@@ -41,7 +41,9 @@ class Settings:
     local_runs_dir: Path = ROOT / "runs"
     worker_function: str | None = None
     allowed_owners: list[str] = field(default_factory=list)  # empty = any owner
-    github_app_secret_arn: str | None = None
+    github_app_secret_arn: str | None = None  # deployed: credentials from Secrets Manager
+    github_app_id: str | None = None  # local runs: app id + path to the .pem (never committed)
+    github_app_private_key_path: str | None = None
     github_api: str = "https://api.github.com"
     github_raw: str = "https://raw.githubusercontent.com"
     default_model_key: str | None = None
@@ -65,6 +67,8 @@ class Settings:
             worker_function=os.environ.get("WORKER_FUNCTION_NAME") or None,
             allowed_owners=owners,
             github_app_secret_arn=os.environ.get("GITHUB_APP_SECRET_ARN") or None,
+            github_app_id=os.environ.get("GITHUB_APP_ID") or None,
+            github_app_private_key_path=os.environ.get("GITHUB_APP_PRIVATE_KEY_PATH") or None,
             default_model_key=os.environ.get("STORM_MODEL") or None,
             log_level=os.environ.get("LOG_LEVEL", "INFO"),
             limits=limits,
