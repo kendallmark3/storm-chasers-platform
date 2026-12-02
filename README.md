@@ -7,7 +7,7 @@ Analysis agents (LangChain tools, Amazon Bedrock models), a validator checks eve
 a pinned commit, and you get back `report.md`, `findings.json` and `evidence.json`.
 
 Built with Intent-Driven Engineering from [`intent-drive-starter`](https://github.com/kendallmark3/intent-drive-starter).
-Project intent: [`intent/project-intent.md`](intent/project-intent.md) (INTENT-001). Current slice:
+Project intent: [`intent/project-intent.md`](intent/project-intent.md) (INTENT-001). Next work: [`intent/next-intents.md`](intent/next-intents.md). Current slice:
 [`intent/current-feature.md`](intent/current-feature.md) (FEAT-001). Architecture: [`context/architecture.md`](context/architecture.md).
 Security: [`context/security.md`](context/security.md).
 
